@@ -1,21 +1,32 @@
 name: Build APK
-on: [push, workflow_dispatch]
+on:
+  push:
+  workflow_dispatch:
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -q dc-send-android.zip -d proj
+      - name: Unzip project
+        run: |
+          if [ ! -f settings.gradle.kts ]; then
+            unzip -oq Offlinegames-main.zip
+            cp -r Offlinegames-main/. .
+          fi
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: 21
       - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: 8.7
-      - run: gradle assembleDebug --no-daemon
-        working-directory: proj
+          gradle-version: 9.3.1
+      - name: Create debug keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
+          fi
+      - run: gradle :app:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
-          name: DiscordClipboardSend-apk
-          path: proj/app/build/outputs/apk/debug/*.apk
+          name: MiniGamesHub-apk
+          path: app/build/outputs/apk/debug/*.apk
