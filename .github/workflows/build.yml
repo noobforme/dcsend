@@ -1,32 +1,12 @@
-name: Build APK
-on:
-  push:
-  workflow_dispatch:
+name: build
+on: [push, workflow_dispatch]
 jobs:
-  build:
+  jar:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip project
-        run: |
-          if [ ! -f settings.gradle.kts ]; then
-            unzip -oq Offlinegames-main.zip
-            cp -r Offlinegames-main/. .
-          fi
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
-      - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: 9.3.1
-      - name: Create debug keystore
-        run: |
-          if [ ! -f debug.keystore ]; then
-            keytool -genkeypair -keystore debug.keystore -storepass android -keypass android -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug"
-          fi
-      - run: gradle :app:assembleDebug
+        with: {distribution: temurin, java-version: '21'}
+      - run: unzip -o DCLogger-source.zip && cd DCLogger && mvn -B package
       - uses: actions/upload-artifact@v4
-        with:
-          name: MiniGamesHub-apk
-          path: app/build/outputs/apk/debug/*.apk
+        with: {name: DCLogger, path: DCLogger/target/*.jar}
